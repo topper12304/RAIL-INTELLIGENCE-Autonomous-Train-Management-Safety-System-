@@ -7,16 +7,85 @@
 </head>
 <body>
 
-<h1>🚂 RAIL-INTELLIGENCE Simulator</h1>
-<p>Open API docs: <a href="http://127.0.0.1:8000/docs" target="_blank">Swagger UI</a></p>
+<!-- Auth Overlay -->
+<div id="authOverlay" class="auth-overlay">
+    <div class="auth-card">
+        <h1>🚂 RAIL-INTELLIGENCE</h1>
+        <p class="auth-subtitle">Simulator Access Portal</p>
+
+        <div id="loginForm">
+            <h3>Sign In</h3>
+            <input type="text" id="loginUsername" placeholder="Username" />
+            <input type="password" id="loginPassword" placeholder="Password" />
+            <button onclick="doLogin()">Sign In</button>
+            <p class="auth-switch">Don't have an account? <a href="#" onclick="showRegister()">Sign Up</a></p>
+            <div id="loginError" class="auth-error"></div>
+        </div>
+
+        <div id="registerForm" style="display:none">
+            <h3>Sign Up</h3>
+            <input type="text" id="registerUsername" placeholder="Username" />
+            <input type="password" id="registerPassword" placeholder="Password" />
+            <input type="password" id="registerConfirm" placeholder="Confirm Password" />
+            <button onclick="doRegister()">Create Account</button>
+            <p class="auth-switch">Already have an account? <a href="#" onclick="showLogin()">Sign In</a></p>
+            <div id="registerError" class="auth-error"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Main App (hidden until auth) -->
+<div id="mainApp" style="display:none">
+    <div class="app-header">
+        <h1>🚂 RAIL-INTELLIGENCE Simulator</h1>
+        <div class="header-right">
+            <span id="userDisplay"></span>
+            <button class="logout-btn" onclick="doLogout()">Logout</button>
+        </div>
+    </div>
+    <p>Open API docs: <a href="http://127.0.0.1:8000/docs" target="_blank">Swagger UI</a></p>
 
 <div class="container">
 
-    <!-- Network Module (JSON only due to complexity) -->
+    <!-- Network Module -->
     <section>
         <h2>📍 Shortest Path (Dijkstra)</h2>
         <button onclick="loadNetworkExample()">Load Example</button>
-        <textarea id="networkInput" placeholder='{"nodes":["A","B","C"],"edges":[{"u":"A","v":"B","w":1},{"u":"B","v":"C","w":2},{"u":"A","v":"C","w":5}],"source":"A","target":"C"}'></textarea>
+
+        <label>Nodes:</label>
+        <div id="networkNodes">
+            <div class="node-row">
+                <input type="text" placeholder="Node ID" class="node-input">
+                <button type="button" onclick="removeNode(this)">❌</button>
+            </div>
+        </div>
+        <button type="button" onclick="addNode()">Add Node</button>
+
+        <label>Edges:</label>
+        <div id="networkEdges">
+            <div class="edge-row">
+                <input type="text" placeholder="From" class="edge-from">
+                <input type="text" placeholder="To" class="edge-to">
+                <input type="number" placeholder="Weight" class="edge-weight" min="0" step="any">
+                <button type="button" onclick="removeEdge(this)">❌</button>
+            </div>
+        </div>
+        <button type="button" onclick="addEdge()">Add Edge</button>
+
+        <label>Blocked Edges:</label>
+        <div id="blockedEdges">
+            <div class="edge-row">
+                <input type="text" placeholder="From" class="edge-from">
+                <input type="text" placeholder="To" class="edge-to">
+                <input type="number" placeholder="Weight" class="edge-weight" min="0" step="any">
+                <button type="button" onclick="removeBlockedEdge(this)">❌</button>
+            </div>
+        </div>
+        <button type="button" onclick="addBlockedEdge()">Add Blocked Edge</button>
+
+        <label>Source: <input type="text" id="networkSource" placeholder="A"></label>
+        <label>Target: <input type="text" id="networkTarget" placeholder="C"></label>
+
         <button onclick="computePath()">Compute Path</button>
         <div id="networkOutput"></div>
     </section>
@@ -64,6 +133,7 @@
         <div id="safetyOutput"></div>
     </section>
 
+</div>
 </div>
 
 <script src="script.js"></script>

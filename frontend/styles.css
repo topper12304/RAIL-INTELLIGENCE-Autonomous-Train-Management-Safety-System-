@@ -58,16 +58,24 @@ textarea {
     font-family: monospace;
 }
 
-.interval-row, .zone-row {
+.interval-row, .zone-row, .node-row, .edge-row {
     display: flex;
     gap: 10px;
     margin-bottom: 10px;
     align-items: center;
 }
 
-.time-input, .zone-input {
+.time-input, .zone-input, .node-input, .edge-from, .edge-to, .edge-weight {
     flex: 1;
     min-width: 80px;
+}
+
+.edge-from, .edge-to {
+    max-width: 120px;
+}
+
+.edge-weight {
+    max-width: 100px;
 }
 
 button {
@@ -115,12 +123,206 @@ label {
     border-left: 4px solid #f44336;
 }
 
+/* ─── Pretty result cards ─── */
+.result-card {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+    padding: 20px;
+    border-radius: 12px;
+    border-left: 4px solid #0078ff;
+    margin-top: 10px;
+    box-shadow: 0 4px 16px rgba(0,120,255,0.1);
+}
+
+.route-visual {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 15px;
+    padding: 15px;
+    background: white;
+    border-radius: 10px;
+}
+
+.route-station {
+    background: linear-gradient(45deg, #0078ff, #00b4ff);
+    color: white;
+    padding: 10px 16px;
+    border-radius: 20px;
+    font-weight: bold;
+    font-size: 1.1em;
+    box-shadow: 0 2px 8px rgba(0,120,255,0.3);
+}
+
+.route-station.end {
+    background: linear-gradient(45deg, #4CAF50, #8BC34A);
+    box-shadow: 0 2px 8px rgba(76,175,80,0.3);
+}
+
+.route-track {
+    font-size: 1.5em;
+    animation: chug 1s ease-in-out infinite alternate;
+}
+
+@keyframes chug {
+    from { transform: translateX(-3px); }
+    to { transform: translateX(3px); }
+}
+
+.route-distance {
+    text-align: center;
+    font-size: 1.2em;
+    color: #333;
+    padding: 10px;
+    background: white;
+    border-radius: 8px;
+}
+
+.route-distance strong {
+    color: #0078ff;
+    font-size: 1.3em;
+}
+
+.kv-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px dashed #bbdefb;
+}
+
+.kv-row:last-child {
+    border-bottom: none;
+}
+
+.kv-key {
+    font-weight: bold;
+    color: #555;
+    text-transform: capitalize;
+}
+
+.kv-val {
+    color: #0078ff;
+    font-weight: 600;
+}
+
+/* ─── Auth styles ─── */
+.auth-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.auth-card {
+    background: white;
+    padding: 40px;
+    border-radius: 16px;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.2);
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+}
+
+.auth-card h1 {
+    color: #333;
+    text-shadow: none;
+    margin-bottom: 5px;
+}
+
+.auth-subtitle {
+    color: #666;
+    margin-bottom: 25px;
+    font-size: 0.95em;
+}
+
+.auth-card input[type="text"],
+.auth-card input[type="password"] {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    margin: 8px 0;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 1em;
+}
+
+.auth-card button {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px;
+    font-size: 1em;
+}
+
+.auth-switch {
+    margin-top: 15px;
+    color: #555;
+    font-size: 0.9em;
+}
+
+.auth-switch a {
+    color: #0078ff;
+    font-weight: bold;
+}
+
+.auth-error {
+    color: #c62828;
+    margin-top: 10px;
+    font-size: 0.9em;
+    min-height: 1.2em;
+}
+
+.app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1400px;
+    margin: 0 auto 10px;
+    padding: 0 10px;
+}
+
+.app-header h1 {
+    margin: 0;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+#userDisplay {
+    color: white;
+    font-weight: bold;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+
+.logout-btn {
+    background: linear-gradient(45deg, #ff416c, #ff4b2b);
+    padding: 8px 14px;
+    font-size: 0.9em;
+}
+
+.logout-btn:hover {
+    box-shadow: 0 4px 12px rgba(255,65,108,0.4);
+}
+
 @media (max-width: 768px) {
     .container {
         grid-template-columns: 1fr;
     }
-    .interval-row, .zone-row {
+    .interval-row, .zone-row, .node-row, .edge-row {
         flex-direction: column;
         align-items: stretch;
+    }
+    .app-header {
+        flex-direction: column;
+        gap: 10px;
     }
 }

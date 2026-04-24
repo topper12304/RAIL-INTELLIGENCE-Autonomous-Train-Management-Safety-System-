@@ -1,23 +1,269 @@
 const BASE = "http://127.0.0.1:8001";
 
+// ─── Auth helpers ───
+function getToken() {
+  return localStorage.getItem("rail_token");
+}
+
+function setToken(token) {
+  localStorage.setItem("rail_token", token);
+}
+
+function clearToken() {
+  localStorage.removeItem("rail_token");
+}
+
+function authHeaders() {
+  const token = getToken();
+  return token ? {"Authorization": `Bearer ${token}`} : {};
+}
+
+function showAuth() {
+  document.getElementById("authOverlay").style.display = "flex";
+  document.getElementById("mainApp").style.display = "none";
+}
+
+function showApp() {
+  document.getElementById("authOverlay").style.display = "none";
+  document.getElementById("mainApp").style.display = "block";
+}
+
+function showLogin() {
+  document.getElementById("loginForm").style.display = "block";
+  document.getElementById("registerForm").style.display = "none";
+  document.getElementById("loginError").textContent = "";
+}
+
+function showRegister() {
+  document.getElementById("loginForm").style.display = "none";
+  document.getElementById("registerForm").style.display = "block";
+  document.getElementById("registerError").textContent = "";
+}
+
+async function doLogin() {
+  const username = document.getElementById("loginUsername").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  if (!username || !password) {
+    document.getElementById("loginError").textContent = "Enter username and password";
+    return;
+  }
+  try {
+    const res = await fetch(`${BASE}/auth/login`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username, password})
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || "Login failed");
+    }
+    const data = await res.json();
+    setToken(data.access_token);
+    await checkAuth();
+  } catch (e) {
+    document.getElementById("loginError").textContent = e.message;
+  }
+}
+
+async function doRegister() {
+  const username = document.getElementById("registerUsername").value.trim();
+  const password = document.getElementById("registerPassword").value;
+  const confirm = document.getElementById("registerConfirm").value;
+  if (!username || !password) {
+    document.getElementById("registerError").textContent = "Enter username and password";
+    return;
+  }
+  if (password !== confirm) {
+    document.getElementById("registerError").textContent = "Passwords do not match";
+    return;
+  }
+  try {
+    const res = await fetch(`${BASE}/auth/register`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username, password})
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || "Registration failed");
+    }
+    const data = await res.json();
+    // Auto-login after register
+    const loginRes = await fetch(`${BASE}/auth/login`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username, password})
+    });
+    const loginData = await loginRes.json();
+    setToken(loginData.access_token);
+    await checkAuth();
+  } catch (e) {
+    document.getElementById("registerError").textContent = e.message;
+  }
+}
+
+async function checkAuth() {
+  const token = getToken();
+  if (!token) {
+    showAuth();
+    return;
+  }
+  try {
+    const res = await fetch(`${BASE}/auth/me`, {
+      headers: {"Authorization": `Bearer ${token}`}
+    });
+    if (!res.ok) throw new Error("Invalid token");
+    const data = await res.json();
+    document.getElementById("userDisplay").textContent = `👤 ${data.username}`;
+    showApp();
+  } catch (e) {
+    clearToken();
+    showAuth();
+  }
+}
+
+function doLogout() {
+  clearToken();
+  showAuth();
+}
+
 function showResult(outputId, data, title) {
   const el = document.getElementById(outputId);
   if (data.error) {
     el.innerHTML = `<div class="error">❌ ${data.error}</div>`;
-  } else {
-    el.innerHTML = `<h4>${title}</h4><pre>${JSON.stringify(data, null, 2)}</pre>`;
+    return;
   }
+  // Network route visualisation
+  if (data.distance !== undefined && Array.isArray(data.path)) {
+    if (data.path.length === 0) {
+      el.innerHTML = `
+        <h4>${title}</h4>
+        <div class="result-card">
+          <div class="route-distance" style="color:#c62828">🚧 No route found between the selected stations!</div>
+        </div>
+      `;
+      return;
+    }
+    const pathHtml = data.path.map((node, i) => {
+      if (i === data.path.length - 1) {
+        return `<div class="route-station end">${node}</div>`;
+      }
+      return `<div class="route-station">${node}</div><div class="route-track">🚂</div>`;
+    }).join('');
+    el.innerHTML = `
+      <h4>${title}</h4>
+      <div class="result-card">
+        <div class="route-visual">${pathHtml}</div>
+        <div class="route-distance">🛤️ Total Distance: <strong>${data.distance}</strong> km</div>
+      </div>
+    `;
+    return;
+  }
+  // Generic pretty fallback
+  const rows = Object.entries(data).map(([k, v]) => {
+    const displayVal = Array.isArray(v) ? v.join(', ') : String(v);
+    return `<div class="kv-row"><span class="kv-key">${k}</span><span class="kv-val">${displayVal}</span></div>`;
+  }).join('');
+  el.innerHTML = `<h4>${title}</h4><div class="result-card">${rows}</div>`;
 }
 
 function showSimpleResult(outputId, html) {
   document.getElementById(outputId).innerHTML = `<div class="result">${html}</div>`;
 }
 
+// ─── Network helpers ───
+function addNode(value = "") {
+  const container = document.getElementById("networkNodes");
+  const row = document.createElement("div");
+  row.className = "node-row";
+  row.innerHTML = `
+    <input type="text" placeholder="Node ID" class="node-input" value="${value}">
+    <button type="button" onclick="removeNode(this)">❌</button>
+  `;
+  container.appendChild(row);
+  row.querySelector('.node-input').focus();
+}
+
+function removeNode(btn) {
+  if (document.querySelectorAll('#networkNodes .node-row').length > 1) {
+    btn.parentElement.remove();
+  }
+}
+
+function addEdge(from = "", to = "", weight = "") {
+  const container = document.getElementById("networkEdges");
+  const row = document.createElement("div");
+  row.className = "edge-row";
+  row.innerHTML = `
+    <input type="text" placeholder="From" class="edge-from" value="${from}">
+    <input type="text" placeholder="To" class="edge-to" value="${to}">
+    <input type="number" placeholder="Weight" class="edge-weight" min="0" step="any" value="${weight}">
+    <button type="button" onclick="removeEdge(this)">❌</button>
+  `;
+  container.appendChild(row);
+  row.querySelector('.edge-from').focus();
+}
+
+function removeEdge(btn) {
+  if (document.querySelectorAll('#networkEdges .edge-row').length > 1) {
+    btn.parentElement.remove();
+  }
+}
+
+function addBlockedEdge(from = "", to = "", weight = "") {
+  const container = document.getElementById("blockedEdges");
+  const row = document.createElement("div");
+  row.className = "edge-row";
+  row.innerHTML = `
+    <input type="text" placeholder="From" class="edge-from" value="${from}">
+    <input type="text" placeholder="To" class="edge-to" value="${to}">
+    <input type="number" placeholder="Weight" class="edge-weight" min="0" step="any" value="${weight}">
+    <button type="button" onclick="removeBlockedEdge(this)">❌</button>
+  `;
+  container.appendChild(row);
+  row.querySelector('.edge-from').focus();
+}
+
+function removeBlockedEdge(btn) {
+  if (document.querySelectorAll('#blockedEdges .edge-row').length > 1) {
+    btn.parentElement.remove();
+  }
+}
+
 async function computePath() {
   try {
-    const text = document.getElementById("networkInput").value.trim();
-    if (!text) throw new Error("Enter network JSON");
-    const data = JSON.parse(text);
+    const nodes = [];
+    document.querySelectorAll('#networkNodes .node-input').forEach(input => {
+      const v = input.value.trim();
+      if (v) nodes.push(v);
+    });
+    if (nodes.length === 0) throw new Error("Add at least one node");
+
+    const edges = [];
+    document.querySelectorAll('#networkEdges .edge-row').forEach(row => {
+      const from = row.querySelector('.edge-from').value.trim();
+      const to = row.querySelector('.edge-to').value.trim();
+      const w = parseFloat(row.querySelector('.edge-weight').value);
+      if (from && to && !isNaN(w)) {
+        edges.push({u: from, v: to, w});
+      }
+    });
+
+    const blockedEdges = [];
+    document.querySelectorAll('#blockedEdges .edge-row').forEach(row => {
+      const from = row.querySelector('.edge-from').value.trim();
+      const to = row.querySelector('.edge-to').value.trim();
+      const w = parseFloat(row.querySelector('.edge-weight').value);
+      if (from && to && !isNaN(w)) {
+        blockedEdges.push({u: from, v: to, w});
+      }
+    });
+
+    const source = document.getElementById("networkSource").value.trim();
+    const target = document.getElementById("networkTarget").value.trim();
+    if (!source || !target) throw new Error("Enter source and target");
+
+    const data = {nodes, edges, blocked_edges: blockedEdges, source, target};
     console.log("Network data:", data);
     console.log("Fetching", `${BASE}/network/shortest-path`);
     const res = await fetch(`${BASE}/network/shortest-path`, {
@@ -39,12 +285,16 @@ async function computePath() {
 }
 
 function loadNetworkExample() {
-  document.getElementById("networkInput").value = `{
-  "nodes": ["A", "B", "C"],
-  "edges": [{"u":"A","v":"B","w":1},{"u":"B","v":"C","w":2},{"u":"A","v":"C","w":5}],
-  "source": "A",
-  "target": "C"
-}`;
+  document.getElementById("networkNodes").innerHTML = '';
+  document.getElementById("networkEdges").innerHTML = '';
+  document.getElementById("blockedEdges").innerHTML = '';
+
+  ["A", "B", "C"].forEach(n => addNode(n));
+  addEdge("A", "B", 1);
+  addEdge("B", "C", 2);
+  addEdge("A", "C", 5);
+  document.getElementById("networkSource").value = "A";
+  document.getElementById("networkTarget").value = "C";
 }
 
 async function computePlatforms() {
@@ -223,7 +473,8 @@ function addZoneCustom(start, end) {
 }
 
 // Auto-load examples on start
-window.onload = () => {
+window.onload = async () => {
+  await checkAuth();
   loadNetworkExample();
   loadCoachExample();
   loadSafetyExample();
